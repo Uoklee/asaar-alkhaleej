@@ -111,7 +111,10 @@ def main():
     fx_date = fx["date"]
     gold_stamp = stamp(gold["updatedAt"])
     gold_utc = gold_stamp.strftime("%Y-%m-%d %H:%M UTC")
-    gold_gulf = (gold_stamp + datetime.timedelta(hours=4)).strftime("%H:%M بتوقيت الخليج")
+    gold_gulf = ((gold_stamp + datetime.timedelta(hours=3)).strftime("%H:%M")
+                 + " بتوقيت السعودية والكويت وقطر والبحرين · "
+                 + (gold_stamp + datetime.timedelta(hours=4)).strftime("%H:%M")
+                 + " بتوقيت الإمارات وعُمان")
 
     def price_table(m):
         r = float(rates[m["currency"].lower()])
