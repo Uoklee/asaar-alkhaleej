@@ -14,8 +14,12 @@ OZ_TO_G = 31.1034768
 KARATS = (24, 22, 21, 18)
 
 MARKETS = [
-    {"code": "ae", "country": "الإمارات", "currency": "AED", "cur_ar": "درهم إماراتي", "sym": "د.إ"},
-    {"code": "sa", "country": "السعودية", "currency": "SAR", "cur_ar": "ريال سعودي", "sym": "ر.س"},
+    {"code": "ae", "country": "الإمارات", "currency": "AED", "cur_ar": "درهم إماراتي", "sym": "د.إ", "dec": 2},
+    {"code": "sa", "country": "السعودية", "currency": "SAR", "cur_ar": "ريال سعودي", "sym": "ر.س", "dec": 2},
+    {"code": "qa", "country": "قطر", "currency": "QAR", "cur_ar": "ريال قطري", "sym": "ر.ق", "dec": 2},
+    {"code": "kw", "country": "الكويت", "currency": "KWD", "cur_ar": "دينار كويتي", "sym": "د.ك", "dec": 3},
+    {"code": "bh", "country": "البحرين", "currency": "BHD", "cur_ar": "دينار بحريني", "sym": "د.ب", "dec": 3},
+    {"code": "om", "country": "عُمان", "currency": "OMR", "cur_ar": "ريال عُماني", "sym": "ر.ع", "dec": 3},
 ]
 
 esc = html.escape
@@ -75,9 +79,9 @@ a{color:#0f5a4a}
 .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
 """
 
-NAV = [("index.html", "الرئيسية"), ("ae.html", "الإمارات"), ("sa.html", "السعودية"),
-       ("method.html", "طريقة الحساب"), ("karat.html", "العيارات"),
-       ("making.html", "المصنعية"), ("premium.html", "لماذا يختلف السعر")]
+NAV = [("index.html", "الرئيسية")] + [(m["code"] + ".html", m["country"]) for m in MARKETS] + [
+    ("method.html", "طريقة الحساب"), ("karat.html", "العيارات"),
+    ("making.html", "المصنعية"), ("premium.html", "لماذا يختلف السعر")]
 
 
 def page(fn, title, desc, body):
@@ -114,7 +118,7 @@ def main():
         rows = ""
         for k in KARATS:
             per_g = usd_per_g * r * k / 24
-            rows += (f'<tr><td>عيار {k}</td><td>{fmt(per_g)} {m["sym"]}</td>'
+            rows += (f'<tr><td>عيار {k}</td><td>{fmt(per_g, m["dec"])} {m["sym"]}</td>'
                      f'<td>{fmt(usd_per_g * k / 24)} دولار</td></tr>')
         return rows, r
 
@@ -122,7 +126,7 @@ def main():
     for m in MARKETS:
         rows, r = price_table(m)
         cards += f"""<div class="card"><h2>الذهب في {m['country']}</h2>
-<div class="big">{fmt(usd_per_g * r)} {m['sym']}</div>
+<div class="big">{fmt(usd_per_g * r, m['dec'])} {m['sym']}</div>
 <div class="sub">سعر الجرام عيار 24 محسوباً من السعر العالمي، بسعر صرف {L("1 USD = " + fmt(r, 4))} {m['cur_ar']}.</div>
 <p><a href="{m['code']}.html">تفاصيل {m['country']} ←</a></p></div>"""
 
@@ -135,29 +139,29 @@ def main():
 <br>لا تشمل الأرقام المصنعية ولا ضريبة القيمة المضافة ولا هامش التاجر، ولذلك يكون سعر المحل أعلى عادة.
 </div>"""
 
-    body = f"""<h2>أسعار الذهب اليوم في الإمارات والسعودية</h2>
+    body = f"""<h2>أسعار الذهب اليوم في دول الخليج</h2>
 {method_html}
 <div class="card"><h3>سعر الذهب العالمي الآن</h3>
 <div class="big">{fmt(usd_per_oz)} دولار</div>
 <div class="sub">للأونصة · ما يعادل {fmt(usd_per_g)} دولار للجرام · آخر تحديث {L(gold_utc)}</div></div>
 {cards}
-<h2>جدول العيارات</h2>
-<table><tr><th>العيار</th><th>الإمارات (د.إ للجرام)</th><th>السعودية (ر.س للجرام)</th></tr>
-{''.join(f'<tr><td>عيار {k}</td><td>{fmt(usd_per_g*float(rates["aed"])*k/24)}</td><td>{fmt(usd_per_g*float(rates["sar"])*k/24)}</td></tr>' for k in KARATS)}
+<h2>جدول العيارات لكل سوق</h2>
+<table><tr><th>السوق</th><th>عيار 24</th><th>عيار 22</th><th>عيار 21</th><th>عيار 18</th></tr>
+{''.join('<tr><td>' + m['country'] + ' (' + m['sym'] + ')</td>' + ''.join('<td>' + fmt(usd_per_g * float(rates[m['currency'].lower()]) * k / 24, m['dec']) + '</td>' for k in KARATS) + '</tr>' for m in MARKETS)}
 </table>
 <p class="sub">الفضة: {fmt(ag_per_oz)} دولار للأونصة، أي {fmt(ag_per_g)} دولار للجرام، محسوبة بالطريقة نفسها.</p>
 <h2>لماذا يختلف الرقم عن سعر المحل؟</h2>
 <p>سعر المحل يضيف على سعر المعدن ثلاثة أشياء: المصنعية، وضريبة القيمة المضافة إن وُجدت، وهامش التاجر.
 لذلك تجد سعر المحل أعلى من الرقم المحسوب هنا في الغالب. اقرأ <a href="premium.html">شرح الفرق</a> قبل أن تعتمد أي رقم.</p>
 <p>هذا الموقع لا يعرض سعر محل ولا يدّعي أنه يعرضه. إذا احتجت سعراً نهائياً للشراء، فاسأل المحل نفسه.</p>"""
-    page("index.html", "أسعار الذهب اليوم في الإمارات والسعودية | أسعار محسوبة",
-         "أسعار جرام الذهب بعيارات 24 و22 و21 و18 في الإمارات والسعودية، محسوبة من سعر الذهب العالمي وسعر الصرف، مع وقت كل مدخل.", body)
+    page("index.html", "أسعار الذهب اليوم في دول الخليج | أسعار محسوبة",
+         "أسعار جرام الذهب بعيارات 24 و22 و21 و18 في الإمارات والسعودية وقطر والكويت والبحرين وعُمان، محسوبة من سعر الذهب العالمي وسعر الصرف، مع وقت كل مدخل.", body)
 
     for m in MARKETS:
         rows, r = price_table(m)
         body = f"""<h2>سعر الذهب اليوم في {m['country']}</h2>
 {method_html}
-<div class="card"><h3>سعر الجرام عيار 24</h3><div class="big">{fmt(usd_per_g * r)} {m['sym']}</div>
+<div class="card"><h3>سعر الجرام عيار 24</h3><div class="big">{fmt(usd_per_g * r, m['dec'])} {m['sym']}</div>
 <div class="sub">سعر الصرف {L("1 USD = " + fmt(r, 4))} {m['cur_ar']} · تاريخ أسعار الصرف {L(fx_date)}</div></div>
 <table><tr><th>العيار</th><th>السعر المحسوب للجرام ({m['sym']})</th><th>بالدولار</th></tr>{rows}</table>
 <h2>سعر الأونصة بالعملة المحلية</h2>
@@ -217,7 +221,7 @@ def main():
 <p>وقت المصدر مذكور في كل صفحة: وقت سعر الذهب العالمي، وتاريخ أسعار الصرف. إذا كان أحدهما قديماً، فاعلم أن الرقم قديماً بقدره.</p>""")
 
     lm = datetime.date.today().isoformat()
-    pages = ["index.html", "ae.html", "sa.html", "method.html", "karat.html", "making.html", "premium.html"]
+    pages = ["index.html"] + [m["code"] + ".html" for m in MARKETS] + ["method.html", "karat.html", "making.html", "premium.html"]
     urls = "".join(f"<url><loc>{BASE}{'' if f == 'index.html' else f[:-5]}</loc><lastmod>{lm}</lastmod></url>" for f in pages)
     open("sitemap.xml", "w", encoding="utf-8").write(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
