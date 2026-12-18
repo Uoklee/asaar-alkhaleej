@@ -1,0 +1,19 @@
+name: daily
+on:
+  schedule:
+    # Spread through the day so a dropped run is caught within a few hours.
+    - cron: "37 1,7,13,19 * * *"
+    - cron: "53 16 * * *"
+    - cron: "11 21 * * *"
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build_gulf.py || (echo "build failed, retrying in 30s"; sleep 30; python3 build_gulf.py)
+      - run: |
+          git config user.name bot && git config user.email bot@example.com
+          git add -A && git commit -m update || true
+          git push
