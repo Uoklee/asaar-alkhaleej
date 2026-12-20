@@ -259,6 +259,28 @@ def main():
     open("sitemap.xml", "w", encoding="utf-8").write(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
     open("robots.txt", "w", encoding="utf-8").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
+    # صفحة 404 حقيقية بدل نسخة من الصفحة الرئيسية
+    _404 = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الصفحة غير موجودة | أسعار الذهب في الخليج</title><meta name="robots" content="noindex,follow"></head>
+<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f7f5ef;color:#1d1d1b;line-height:1.8">
+<header style="background:#0f3d2e;color:#fff;padding:18px 16px"><div style="max-width:900px;margin:0 auto"><a href="/" style="color:#fff;text-decoration:none;font-size:22px;font-weight:700">أسعار الذهب في الخليج</a></div></header>
+<main style="max-width:900px;margin:0 auto;padding:40px 16px">
+<h1 style="font-size:28px;margin:0 0 12px">الصفحة غير موجودة</h1>
+<p style="font-size:17px;margin:0 0 24px">الرابط الذي فتحته غير موجود في الموقع، وقد يكون قديماً أو مكتوباً بشكل خاطئ.</p>
+<h2 style="font-size:19px;margin:0 0 10px">صفحات الموقع</h2>
+<ul style="font-size:17px;margin:0 0 24px;padding-inline-start:22px">
+<li><a href="/">الرئيسية</a></li>
+<li><a href="/sa">السعودية</a></li>
+<li><a href="/ae">الإمارات</a></li>
+<li><a href="/kw">الكويت</a></li>
+<li><a href="/qa">قطر</a></li>
+<li><a href="/bh">البحرين</a></li>
+<li><a href="/om">عمان</a></li>
+<li><a href="/all">فهرس كل الصفحات</a></li>
+</ul>
+</main></body></html>"""
+    open("404.html", "w", encoding="utf-8").write(_404)
+
     # IndexNow: إبلاغ Bing وYandex بكل عنوان عند كل بناء، بلا حساب ولا تكلفة
     IK = "c47d1b9e2a6f8350d9b4e7a1c62f0b83"
     open(IK + ".txt", "w", encoding="utf-8").write(IK)
