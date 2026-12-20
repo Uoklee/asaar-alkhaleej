@@ -14,12 +14,12 @@ OZ_TO_G = 31.1034768
 KARATS = (24, 22, 21, 18)
 
 MARKETS = [
-    {"code": "ae", "country": "الإمارات", "currency": "AED", "cur_ar": "درهم إماراتي", "sym": "د.إ", "dec": 2},
-    {"code": "sa", "country": "السعودية", "currency": "SAR", "cur_ar": "ريال سعودي", "sym": "ر.س", "dec": 2},
-    {"code": "qa", "country": "قطر", "currency": "QAR", "cur_ar": "ريال قطري", "sym": "ر.ق", "dec": 2},
-    {"code": "kw", "country": "الكويت", "currency": "KWD", "cur_ar": "دينار كويتي", "sym": "د.ك", "dec": 3},
-    {"code": "bh", "country": "البحرين", "currency": "BHD", "cur_ar": "دينار بحريني", "sym": "د.ب", "dec": 3},
-    {"code": "om", "country": "عُمان", "currency": "OMR", "cur_ar": "ريال عُماني", "sym": "ر.ع", "dec": 3},
+    {"code": "ae", "country": "الإمارات", "currency": "AED", "cur_ar": "درهم إماراتي", "sym": "د.إ", "dec": 2, "city": "دبي", "tz": 4},
+    {"code": "sa", "country": "السعودية", "currency": "SAR", "cur_ar": "ريال سعودي", "sym": "ر.س", "dec": 2, "city": "الرياض", "tz": 3},
+    {"code": "qa", "country": "قطر", "currency": "QAR", "cur_ar": "ريال قطري", "sym": "ر.ق", "dec": 2, "city": "الدوحة", "tz": 3},
+    {"code": "kw", "country": "الكويت", "currency": "KWD", "cur_ar": "دينار كويتي", "sym": "د.ك", "dec": 3, "city": "الكويت", "tz": 3},
+    {"code": "bh", "country": "البحرين", "currency": "BHD", "cur_ar": "دينار بحريني", "sym": "د.ب", "dec": 3, "city": "المنامة", "tz": 3},
+    {"code": "om", "country": "عُمان", "currency": "OMR", "cur_ar": "ريال عُماني", "sym": "ر.ع", "dec": 3, "city": "مسقط", "tz": 4},
 ]
 
 esc = html.escape
@@ -111,7 +111,9 @@ def main():
     fx_date = fx["date"]
     gold_stamp = stamp(gold["updatedAt"])
     gold_utc = gold_stamp.strftime("%Y-%m-%d %H:%M UTC")
-    gold_gulf = (gold_stamp + datetime.timedelta(hours=4)).strftime("%H:%M بتوقيت الخليج (UTC+4)")
+    _g3 = (gold_stamp + datetime.timedelta(hours=3)).strftime("%H:%M")
+    _g4 = (gold_stamp + datetime.timedelta(hours=4)).strftime("%H:%M")
+    gold_gulf = f"{_g3} بتوقيت الرياض والكويت والدوحة والمنامة (UTC+3) · {_g4} بتوقيت دبي ومسقط (UTC+4)"
 
     def price_table(m):
         r = float(rates[m["currency"].lower()])
@@ -130,14 +132,19 @@ def main():
 <div class="sub">سعر الجرام عيار 24 محسوباً من السعر العالمي، بسعر صرف {L("1 USD = " + fmt(r, 4))} {m['cur_ar']}.</div>
 <p><a href="{m['code']}.html">تفاصيل {m['country']} ←</a></p></div>"""
 
-    method_html = f"""<div class="method">
+    def method_block(tz_line):
+        return f"""<div class="method">
 <b>طريقة الحساب:</b> هذه الأرقام محسوبة، وليست أسعاراً معروضة في محل.
 نأخذ سعر أونصة الذهب العالمي بالدولار، ونقسمه على {L(OZ_TO_G)} لنحصل على سعر الجرام بالدولار،
 ثم نضربه في سعر صرف العملة المحلية، ثم في نسبة العيار.
-<br>آخر تحديث لسعر الذهب العالمي: <b>{L(gold_utc)}</b> ({gold_gulf}).
+<br>آخر تحديث لسعر الذهب العالمي: <b>{L(gold_utc)}</b> ({tz_line}).
 <br>آخر تحديث لأسعار الصرف: <b>{L(fx_date)}</b> (تحديث يومي).
 <br>لا تشمل الأرقام المصنعية ولا ضريبة القيمة المضافة ولا هامش التاجر، ولذلك يكون سعر المحل أعلى عادة.
 </div>"""
+    def country_ts(m):
+        t = (gold_stamp + datetime.timedelta(hours=m["tz"])).strftime("%H:%M")
+        return f"{t} بتوقيت {m['city']} (UTC+{m['tz']})"
+    method_html = method_block(gold_gulf)
 
     body = f"""<h2>أسعار الذهب اليوم في دول الخليج</h2>
 {method_html}
@@ -160,7 +167,7 @@ def main():
     for m in MARKETS:
         rows, r = price_table(m)
         body = f"""<h2>سعر الذهب اليوم في {m['country']}</h2>
-{method_html}
+{method_block(country_ts(m))}
 <div class="card"><h3>سعر الجرام عيار 24</h3><div class="big">{fmt(usd_per_g * r, m['dec'])} {m['sym']}</div>
 <div class="sub">سعر الصرف {L("1 USD = " + fmt(r, 4))} {m['cur_ar']} · تاريخ أسعار الصرف {L(fx_date)}</div></div>
 <table><tr><th>العيار</th><th>السعر المحسوب للجرام ({m['sym']})</th><th>بالدولار</th></tr>{rows}</table>
