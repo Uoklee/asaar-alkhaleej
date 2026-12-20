@@ -84,7 +84,11 @@ NAV = [("index.html", "الرئيسية")] + [(m["code"] + ".html", m["country"]
     ("making.html", "المصنعية"), ("premium.html", "لماذا يختلف السعر")]
 
 
+PAGES = []
+
+
 def page(fn, title, desc, body):
+    PAGES.append((fn, title))
     nav = "".join(f'<a href="{f}">{t}</a>' for f, t in NAV)
     out = f"""<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -97,6 +101,7 @@ def page(fn, title, desc, body):
 <footer>
 <p><b>تنبيه:</b> كل الأسعار في هذا الموقع محسوبة حسابياً من سعر الذهب العالمي بالدولار وسعر صرف العملة المحلية، وليست سعراً معروضاً في محل صاغة، ولا تشمل المصنعية ولا الضرائب ولا هامش التاجر.</p>
 <p>سعر الذهب العالمي من gold-api.com، وأسعار الصرف من بيانات العملات المفتوحة لموقع fawazahmed0. المعلومات استرشادية وليست نصيحة مالية.</p>
+<p><a href="all.html">فهرس كل صفحات الموقع</a></p>
 </footer></body></html>"""
     open(fn, "w", encoding="utf-8").write(out)
 
@@ -227,12 +232,47 @@ def main():
 لذلك نعرض الرقم المحسوب وحده، ونقول بوضوح إن سعر المحل سيكون أعلى في الغالب.</p>
 <p>وقت المصدر مذكور في كل صفحة: وقت سعر الذهب العالمي، وتاريخ أسعار الصرف. إذا كان أحدهما قديماً، فاعلم أن الرقم قديماً بقدره.</p>""")
 
+    # فهرس كل الصفحات: مسار زحف واضح لا يعتمد على خريطة الموقع
+    titles = dict(PAGES)
+    seen = set()
+    def li(f):
+        if f in seen or f == "all.html":
+            return ""
+        seen.add(f)
+        return f'<li><a href="{f}">{esc(titles.get(f, f))}</a></li>'
+    secs = []
+    for name, fs in [("أسعار الدول", ["index.html"] + [m["code"] + ".html" for m in MARKETS]),
+                     ("شرح الحساب", ["method.html", "karat.html", "making.html", "premium.html"])]:
+        l = "".join(li(f) for f in fs)
+        if l:
+            secs.append(f"<h2>{name}</h2><ul>{l}</ul>")
+    l = "".join(li(f) for f, _ in list(PAGES))
+    if l:
+        secs.append(f"<h2>صفحات أخرى</h2><ul>{l}</ul>")
+    page("all.html", "فهرس صفحات أسعار الذهب في الخليج",
+         "قائمة بكل صفحات الموقع: أسعار الذهب في السعودية والإمارات والكويت وقطر والبحرين وعمان، وشرح طريقة الحساب.",
+         f"<h2>كل صفحات الموقع</h2><p>{len(seen) + 1} صفحة.</p>" + "".join(secs) + '<p><a href="index.html">العودة إلى الرئيسية</a></p>')
+
     lm = datetime.date.today().isoformat()
-    pages = ["index.html"] + [m["code"] + ".html" for m in MARKETS] + ["method.html", "karat.html", "making.html", "premium.html"]
+    pages = ["index.html"] + [m["code"] + ".html" for m in MARKETS] + ["method.html", "karat.html", "making.html", "premium.html"] + ["all.html"]
     urls = "".join(f"<url><loc>{BASE}{'' if f == 'index.html' else f[:-5]}</loc><lastmod>{lm}</lastmod></url>" for f in pages)
     open("sitemap.xml", "w", encoding="utf-8").write(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
     open("robots.txt", "w", encoding="utf-8").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
+    # IndexNow: إبلاغ Bing وYandex بكل عنوان عند كل بناء، بلا حساب ولا تكلفة
+    IK = "c47d1b9e2a6f8350d9b4e7a1c62f0b83"
+    open(IK + ".txt", "w", encoding="utf-8").write(IK)
+    try:
+        import json as _json, urllib.request as _ur
+        pl = [BASE + ("" if f == "index.html" else f[:-5]) for f in pages]
+        rq = _ur.Request("https://api.indexnow.org/indexnow",
+                         data=_json.dumps({"host": "asaar-alkhaleej.pages.dev", "key": IK,
+                                           "keyLocation": f"{BASE}{IK}.txt", "urlList": pl}).encode(),
+                         headers={"Content-Type": "application/json; charset=utf-8"})
+        with _ur.urlopen(rq, timeout=15) as rs:
+            print("indexnow", rs.status, len(pl))
+    except Exception as e:
+        print("indexnow failed", e)
     open("_headers", "w", encoding="utf-8").write("/*\n  Cache-Control: public, max-age=0, must-revalidate\n")
     print(f"gold {usd_per_oz} USD/oz -> {usd_per_g:.2f} USD/g; fx {fx_date}; pages {len(pages)}")
 
