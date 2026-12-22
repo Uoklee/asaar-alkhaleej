@@ -81,7 +81,7 @@ a{color:#0f5a4a}
 
 NAV = [("index.html", "الرئيسية")] + [(m["code"] + ".html", m["country"]) for m in MARKETS] + [
     ("method.html", "طريقة الحساب"), ("karat.html", "العيارات"),
-    ("making.html", "المصنعية"), ("premium.html", "لماذا يختلف السعر")]
+    ("making.html", "المصنعية"), ("premium.html", "لماذا يختلف السعر"), ("history.html", "الأرشيف")]
 
 
 PAGES = []
@@ -101,7 +101,7 @@ def page(fn, title, desc, body):
 <footer>
 <p><b>تنبيه:</b> كل الأسعار في هذا الموقع محسوبة حسابياً من سعر الذهب العالمي بالدولار وسعر صرف العملة المحلية، وليست سعراً معروضاً في محل صاغة، ولا تشمل المصنعية ولا الضرائب ولا هامش التاجر.</p>
 <p>سعر الذهب العالمي من gold-api.com، وأسعار الصرف من بيانات العملات المفتوحة لموقع fawazahmed0. المعلومات استرشادية وليست نصيحة مالية.</p>
-<p><a href="all.html">فهرس كل صفحات الموقع</a></p>
+<p><a href="history.html">أرشيف الأسعار يوماً بيوم</a> · <a href="all.html">فهرس كل صفحات الموقع</a></p>
 </footer></body></html>"""
     open(fn, "w", encoding="utf-8").write(out)
 
@@ -150,6 +150,41 @@ def main():
         t = (gold_stamp + datetime.timedelta(hours=m["tz"])).strftime("%H:%M")
         return f"{t} بتوقيت {m['city']} (UTC+{m['tz']})"
     method_html = method_block(gold_gulf)
+
+    # --- daily archive: world gold close per day, computed for every market and kept in the repo
+    HIST = "history.json"
+    try:
+        hist = {r["d"]: r for r in json.load(open(HIST, encoding="utf-8")) if isinstance(r, dict) and r.get("d")}
+    except Exception:
+        hist = {}
+    try:
+        _y = get_json("https://query1.finance.yahoo.com/v8/finance/chart/GC=F?range=1mo&interval=1d")
+        _r0 = _y["chart"]["result"][0]
+        for _t, _c in zip(_r0["timestamp"], _r0["indicators"]["quote"][0]["close"]):
+            if not _c:
+                continue
+            hist.setdefault(datetime.datetime.utcfromtimestamp(_t).strftime("%Y-%m-%d"), {})["oz"] = round(float(_c), 2)
+    except Exception as _e:  # noqa: BLE001
+        print("history source unavailable:", _e)
+    _today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+    hist.setdefault(_today, {}).setdefault("oz", round(usd_per_oz, 2))
+    hist = dict(sorted(hist.items(), reverse=True))
+    json.dump([dict(d=k, **v) for k, v in hist.items()], open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    def _row21(m, oz):
+        return fmt(oz / OZ_TO_G * float(rates[m["currency"].lower()]) * 21 / 24, m["dec"])
+
+    _days = [(d, v["oz"]) for d, v in hist.items() if v.get("oz")][:120]
+    _hrows = "".join(f'<tr><td>{d}</td>' + "".join(f'<td>{_row21(m, oz)}</td>' for m in MARKETS) + "</tr>" for d, oz in _days)
+    _hhead = "".join(f'<th>{m["country"]} ({m["sym"]})</th>' for m in MARKETS)
+    page("history.html", "أرشيف أسعار الذهب في الخليج يوماً بيوم",
+         "سعر جرام الذهب عيار 21 محسوباً لكل دولة خليجية في كل يوم، من إغلاق الذهب العالمي وسعر الصرف، مع التاريخ.",
+         f'''<h2>أرشيف الأسعار يوماً بيوم</h2>
+<p>كل صف هو يوم واحد، وفيه سعر جرام الذهب عيار 21 بعملة كل دولة. الحساب هو نفسه المستخدم في باقي الموقع: إغلاق سعر أونصة الذهب العالمي في ذلك اليوم، مقسوماً على {L(OZ_TO_G)}، مضروباً في سعر الصرف، ثم في نسبة العيار 21 من 24.</p>
+<div class="method"><b>مصدر الأرقام:</b> إغلاق سعر الذهب العالمي (عقود COMEX الآجلة بالدولار) من Yahoo Finance، وسعر الصرف الحالي من بيانات fawazahmed0. العملات الخليجية الست مربوطة بالدولار، لذلك أثر تغيّر سعر الصرف على هذه السلسلة ضئيل. الأرقام محسوبة وليست أسعار محلات، ولا تشمل المصنعية ولا الضرائب ولا هامش التاجر.</div>
+<div style="overflow-x:auto"><table><tr><th>التاريخ</th>{_hhead}</tr>{_hrows}</table></div>
+<p class="sub">عدد الأيام المسجلة: {len(_days)}. الأرشيف يتراكم يوماً بعد يوم ويُحفظ مع الموقع، فالأيام القديمة لا تختفي.</p>
+<p>الصفحات الحية: <a href="index.html">أسعار اليوم</a> · <a href="method.html">طريقة الحساب</a> · <a href="all.html">كل الصفحات</a>.</p>''')
 
     body = f"""<h2>أسعار الذهب اليوم في دول الخليج</h2>
 {method_html}
@@ -242,7 +277,7 @@ def main():
         return f'<li><a href="{f}">{esc(titles.get(f, f))}</a></li>'
     secs = []
     for name, fs in [("أسعار الدول", ["index.html"] + [m["code"] + ".html" for m in MARKETS]),
-                     ("شرح الحساب", ["method.html", "karat.html", "making.html", "premium.html"])]:
+                     ("شرح الحساب", ["method.html", "karat.html", "making.html", "premium.html", "history.html"])]:
         l = "".join(li(f) for f in fs)
         if l:
             secs.append(f"<h2>{name}</h2><ul>{l}</ul>")
@@ -254,7 +289,7 @@ def main():
          f"<h2>كل صفحات الموقع</h2><p>{len(seen) + 1} صفحة.</p>" + "".join(secs) + '<p><a href="index.html">العودة إلى الرئيسية</a></p>')
 
     lm = datetime.date.today().isoformat()
-    pages = ["index.html"] + [m["code"] + ".html" for m in MARKETS] + ["method.html", "karat.html", "making.html", "premium.html"] + ["all.html"]
+    pages = ["index.html"] + [m["code"] + ".html" for m in MARKETS] + ["method.html", "karat.html", "making.html", "premium.html", "history.html"] + ["all.html"]
     urls = "".join(f"<url><loc>{BASE}{'' if f == 'index.html' else f[:-5]}</loc><lastmod>{lm}</lastmod></url>" for f in pages)
     open("sitemap.xml", "w", encoding="utf-8").write(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
