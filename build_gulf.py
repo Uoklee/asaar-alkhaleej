@@ -169,7 +169,7 @@ def main():
     _today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
     hist.setdefault(_today, {}).setdefault("oz", round(usd_per_oz, 2))
     hist = dict(sorted(hist.items(), reverse=True))
-    json.dump([dict(d=k, **v) for k, v in hist.items()], open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump([dict(v, d=k) for k, v in hist.items()], open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     def _row21(m, oz):
         return fmt(oz / OZ_TO_G * float(rates[m["currency"].lower()]) * 21 / 24, m["dec"])
