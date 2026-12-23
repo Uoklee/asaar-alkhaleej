@@ -1,8 +1,11 @@
 name: daily
-# The timer for this site is a Cloudflare Worker cron (asaar-alkhaleej-cron) that
-# POSTs this project's Pages deploy hook every four hours. GitHub's own scheduler
-# proved unreliable for this repo, so this workflow is kept for manual rebuilds.
+# The Cloudflare Worker cron (asaar-alkhaleej-cron) only re-deploys files that are
+# already committed, so prices refresh only when this workflow runs and commits a
+# new build. GitHub's scheduler is unreliable, so the schedule below is a backstop:
+# an external hourly check also dispatches this run when the site stamp goes stale.
 on:
+  schedule:
+    - cron: "23 */4 * * *"
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
