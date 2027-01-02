@@ -1,1 +1,7 @@
-build: python3 build_gulf.py
+# أسعار الخليج
+
+أسعار الذهب اليومية في السعودية والإمارات والكويت وقطر وعمان والبحرين.
+
+الموقع: https://asaar-alkhaleej.pages.dev/
+
+history.json: الأسعار اليومية. build_gulf.py بيبني الصفحات.
